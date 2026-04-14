@@ -15,7 +15,7 @@ async function hasGlobalConfig(): Promise<boolean> {
 export const initCommand = new Command("init")
   .description("Initialize an InkOS project (current directory by default)")
   .argument("[name]", "Project name (creates subdirectory). Omit to init current directory.")
-  .option("--lang <language>", "Default writing language: zh (Chinese) or en (English)", "zh")
+  .option("--lang <language>", "Default writing language: zh (Chinese), en (English), or ko (Korean)", "zh")
   .action(async (name: string | undefined, opts: { lang?: string }) => {
     const projectDir = name ? resolve(process.cwd(), name) : process.cwd();
     const projectName = basename(projectDir);
@@ -123,10 +123,12 @@ export const initCommand = new Command("init")
 
       log(`Project initialized at ${projectDir}`);
       log("");
-      const isEnglish = (opts.lang ?? "zh") === "en";
-      const exampleCreate = isEnglish
-        ? "  inkos book create --title 'My Novel' --genre progression --platform royalroad --lang en"
-        : "  inkos book create --title '我的小说' --genre xuanhuan --platform tomato";
+      const lang = opts.lang ?? "zh";
+      const exampleCreate = lang === "en"
+        ? "  inkos book create --title 'My Novel' --genre progression --platform royal-road --lang en"
+        : lang === "ko"
+          ? "  inkos book create --title '내 소설' --genre other --platform naver-series --lang ko"
+          : "  inkos book create --title '我的小说' --genre xuanhuan --platform tomato --lang zh";
       if (global) {
         log("Global LLM config detected. Ready to go!");
         log("");
