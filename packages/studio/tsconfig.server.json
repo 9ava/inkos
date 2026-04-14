@@ -4,7 +4,9 @@
     "outDir": "dist",
     "rootDir": "src",
     "lib": ["ES2022"],
-    "types": ["node"]
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {}
   },
   "include": ["src/api"],
   "exclude": ["src/api/**/*.test.ts"]
