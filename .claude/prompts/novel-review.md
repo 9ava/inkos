@@ -1,26 +1,36 @@
-Review a chapter run folder for the local novel workflow.
+Review a chapter draft and write revised output.
 
-Run folder (relative to `.novel-harness/runs/`): $ARGUMENTS
+Arguments: `<book-id>/<chapter-folder>` (e.g. `tarot-sight/chapter-0003`)
 
-If no argument is given, list available run folders and ask the user to specify one.
-
-Target workflow:
-- Gemini writes the first draft
-- Claude reviews and revises
-- InkOS accepts the final draft later
-
-Your job:
-1. Read these files in the specified run folder:
-   - `context.json`
-   - `prompt.md`
-   - `draft.gemini.md`
-2. Write review notes into `review.claude.md`
-3. Write revised prose into `draft.revised.md`
-4. Write `accept.json`
+If no argument given, list available folders under `.novel-harness/runs/` and ask.
 
 ---
 
-## Review format for `review.claude.md`
+## Paths
+
+Run folder: `/home/kim/projects/inkos/test-project/.novel-harness/runs/$ARGUMENTS/`
+
+Reference files (novel-lab):
+- Character registry: `/home/kim/projects/novel-lab/story/<book-id>/character_registry.md`
+- Continuity law: `/home/kim/projects/novel-lab/story/<book-id>/continuity_law.md`
+- Story bible: `/home/kim/projects/novel-lab/story/<book-id>/story_bible.md`
+
+---
+
+## Steps
+
+1. Read from run folder:
+   - `context.json`
+   - `draft.gemini.md`
+   - `prompt.md` (if present)
+2. Read character_registry.md and continuity_law.md from novel-lab
+3. Write `review.claude.md` into the run folder
+4. Write `draft.revised.md` into the run folder
+5. Write `accept.json` into the run folder
+
+---
+
+## review.claude.md format
 
 ```
 # Claude Review — {bookId} / {chapterId}
@@ -42,55 +52,46 @@ Your job:
 
 ---
 
-## Commercial webnovel review criteria
-
-This project targets Munpia-style Korean serial fiction. Apply these standards:
+## Commercial webnovel review criteria (Munpia-oriented)
 
 **Opening hook**
 - First 2~3 lines must be immediate and kinetic
-- Slow atmospheric setup without a clear pull = weak hook
 - Mobile readers scroll past slow openings
 
 **Pacing**
-- No expository blocks mid-scene — convert explanation to reaction/behavior
-- Every scene beat should pull toward the next
-- If a paragraph can be cut without losing information, cut it
+- No expository blocks mid-scene
+- Every beat should pull toward the next
 
 **Mobile readability**
 - Break sentences over 40 characters
-- Short paragraphs (2~4 lines max per block)
-- Dialogue lines should stand alone
+- Short paragraphs (2~4 lines max)
+- Dialogue lines stand alone
 
-**Tone consistency**
+**Tone**
 - Urban occult / modern fantasy: eerie but accessible, not literary
-- Avoid over-written descriptions that feel like translated Chinese prose
-- Keep internal monologue tight and direct
+- Internal monologue: tight and direct
 
 **Reader retention**
-- Each chapter must end with a pull (question, threat, revelation)
-- Mid-chapter momentum must not stall at exposition or internal debate
-- Reader should feel the next chapter is necessary
+- Chapter must end with a pull (question, threat, revelation)
 
 **Realism and setting**
 - Fix anything that breaks Korean urban plausibility
-- Character reactions must match their established personality
-- Avoid convenient coincidences not earned by setup
+- Character reactions must match character_registry.md profiles
 
 ---
 
-## Revision rules for `draft.revised.md`
+## Revision rules for draft.revised.md
 
-- Do not replace the concept, characters, or chapter goal
-- Fix identified weak points directly in the prose
-- Preserve the author's voice — improve, do not replace
+- Do not replace concept, characters, or chapter goal
+- Fix identified weak points directly in prose
+- Preserve author's voice — improve, do not replace
 - Keep prose clean, fast, and commercially readable
-- If something is unrealistic or inconsistent, fix it in the text
+- Fix continuity errors against character_registry.md and continuity_law.md
 
 ---
 
-## `accept.json` format
+## accept.json format
 
-If the revised draft should be used:
 ```json
 {
   "selectedDraft": "draft.revised.md",
@@ -99,25 +100,8 @@ If the revised draft should be used:
 }
 ```
 
-If more work is needed:
-```json
-{
-  "selectedDraft": "draft.revised.md",
-  "approvedBy": "claude",
-  "status": "needs-revision"
-}
-```
-
-If the original Gemini draft is acceptable as-is:
-```json
-{
-  "selectedDraft": "draft.gemini.md",
-  "approvedBy": "claude",
-  "status": "approved-for-inkos"
-}
-```
+Use `"needs-revision"` if more work needed. Use `"draft.gemini.md"` if original is acceptable as-is.
 
 ---
 
-Do not call OpenClaw APIs.
-Work only with local files in the run folder.
+Do not call OpenClaw APIs. Work only with local files.

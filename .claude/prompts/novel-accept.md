@@ -1,17 +1,50 @@
-Finalize a reviewed chapter run folder for InkOS handoff.
+Finalize a reviewed chapter and archive it to novel-lab.
 
-Your job:
-1. Read:
-   - `review.claude.md`
+Arguments: `<book-id>/<chapter-folder>` (e.g. `tarot-sight/chapter-0003`)
+
+---
+
+## Paths
+
+Run folder: `/home/kim/projects/inkos/test-project/.novel-harness/runs/$ARGUMENTS/`
+
+Novel-lab targets:
+- Final draft: `/home/kim/projects/novel-lab/accepted/<book-id>/`
+- Review archive: `/home/kim/projects/novel-lab/reviews/<book-id>/`
+
+---
+
+## Steps
+
+1. Read from run folder:
    - `accept.json`
-   - `draft.gemini.md`
-   - `draft.revised.md` if present
-2. Confirm that `accept.json` points to the correct final draft.
-3. Confirm the status is one of:
-   - `approved-for-inkos`
-   - `needs-revision`
-4. If the draft is not ready, leave a clear reason in `review.claude.md`.
-5. If it is ready, make sure `accept.json` selects the best draft and marks approval.
+   - `review.claude.md`
+   - The draft selected in `accept.json` (`draft.revised.md` or `draft.gemini.md`)
+2. Confirm `accept.json` meets both conditions:
+   - `status` is `approved-for-inkos`
+   - `approvedBy` is `"author"`
+   - If either condition fails, print a warning and stop — run `/novel-approve` first
+3. Determine chapter number from folder name (e.g. `chapter-0003` → `003`)
+4. Copy the selected draft to:
+   `/home/kim/projects/novel-lab/accepted/<book-id>/chapter-<NNN>-accepted.md`
+5. Copy `review.claude.md` to:
+   `/home/kim/projects/novel-lab/reviews/<book-id>/chapter-<NNN>-review.md`
+6. In the novel-lab repo, commit and push:
+   - Commit message: `feat: accept <book-id> chapter-<NNN>`
 
-Do not import the chapter yourself unless explicitly asked.
-This prompt is for final local review before `accept-draft` is run from `novel-harness`.
+---
+
+## Rules
+
+- Only copy if `status` is `approved-for-inkos` AND `approvedBy` is `"author"`
+- Do not modify prose content during copy
+- Use the chapter number from the folder name, zero-padded to 3 digits
+- review.claude.md is a continuity and edit-history record — always archive it alongside the accepted draft
+
+---
+
+## Output
+
+- `accepted/<book-id>/chapter-<NNN>-accepted.md` — final prose
+- `reviews/<book-id>/chapter-<NNN>-review.md` — edit rationale + continuity notes
+- Git commit + push in novel-lab repo
