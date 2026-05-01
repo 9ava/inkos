@@ -228,7 +228,20 @@ export function __resetFixedTemperatureWarnings(): void {
 // === Error Wrapping ===
 
 function wrapLLMError(error: unknown, context?: { readonly baseUrl?: string; readonly model?: string }): Error {
-  const msg = String(error);
+  const err = error as {
+    message?: string;
+    status?: number;
+    error?: unknown;
+    response?: { data?: unknown; body?: unknown };
+  };
+  const rawDetails = [
+    err.message,
+    typeof err.error === "string" ? err.error : undefined,
+    err.error && typeof err.error === "object" ? JSON.stringify(err.error) : undefined,
+    err.response?.data ? JSON.stringify(err.response.data) : undefined,
+    err.response?.body ? String(err.response.body) : undefined,
+  ].filter(Boolean).join(" | ");
+  const msg = rawDetails || String(error);
   const ctxLine = context
     ? `\n  (baseUrl: ${context.baseUrl}, model: ${context.model})`
     : "";
@@ -906,13 +919,15 @@ async function chatCompletionAnthropicSync(
   const response = await client.messages.create({
     model,
     ...(systemText ? { system: systemText } : {}),
-    messages: nonSystem.map((m) => ({
-      role: m.role as "user" | "assistant",
-      content: m.content,
-    })),
+    messages: nonSystem
+      .map((m) => ({
+        role: m.role as "user" | "assistant",
+        content: m.content,
+      }))
+      .filter((m) => typeof m.content === "string" && m.content.trim().length > 0),
     ...(thinkingBudget > 0
       ? { thinking: { type: "enabled" as const, budget_tokens: thinkingBudget } }
-      : { temperature: options.temperature }),
+      : { temperature: Math.max(0, Math.min(1, options.temperature)) }),
     max_tokens: options.maxTokens,
   });
 
@@ -962,7 +977,7 @@ async function chatWithToolsAnthropic(
     tools: anthropicTools,
     ...(thinkingBudget > 0
       ? { thinking: { type: "enabled" as const, budget_tokens: thinkingBudget } }
-      : { temperature: options.temperature }),
+      : { temperature: Math.max(0, Math.min(1, options.temperature)) }),
     max_tokens: options.maxTokens,
     stream: true,
   });
@@ -1015,7 +1030,7 @@ function agentMessagesToAnthropic(
 
     if (msg.role === "assistant") {
       const blocks: Anthropic.Messages.ContentBlockParam[] = [];
-      if (msg.content) {
+      if (msg.content && msg.content.trim().length > 0) {
         blocks.push({ type: "text", text: msg.content });
       }
       if (msg.toolCalls) {
@@ -1028,10 +1043,9 @@ function agentMessagesToAnthropic(
           });
         }
       }
-      if (blocks.length === 0) {
-        blocks.push({ type: "text", text: "" });
+      if (blocks.length > 0) {
+        result.push({ role: "assistant", content: blocks });
       }
-      result.push({ role: "assistant", content: blocks });
       continue;
     }
 
