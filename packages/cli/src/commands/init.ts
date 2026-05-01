@@ -7,23 +7,25 @@ import { initializeProjectDirectory } from "../project-bootstrap.js";
 export const initCommand = new Command("init")
   .description("Initialize an InkOS project (current directory by default)")
   .argument("[name]", "Project name (creates subdirectory). Omit to init current directory.")
-  .option("--lang <language>", "Default writing language: zh (Chinese) or en (English)", "zh")
+  .option("--lang <language>", "Default writing language: zh (Chinese), en (English), or ko (Korean)", "zh")
   .action(async (name: string | undefined, opts: { lang?: string }) => {
     const projectDir = name ? resolve(process.cwd(), name) : process.cwd();
 
     try {
       await mkdir(projectDir, { recursive: true });
+      const lang = opts.lang ?? "zh";
       await initializeProjectDirectory(projectDir, {
-        language: (opts.lang === "en" ? "en" : "zh"),
+        language: (lang === "en" ? "en" : lang === "ko" ? "ko" : "zh"),
         overwriteSupportFiles: true,
       });
 
       log(`Project initialized at ${projectDir}`);
       log("");
-      const isEnglish = (opts.lang ?? "zh") === "en";
-      const exampleCreate = isEnglish
-        ? "  inkos book create --title 'My Novel' --genre progression --platform royalroad --lang en"
-        : "  inkos book create --title '我的小说' --genre xuanhuan --platform tomato";
+      const exampleCreate = lang === "en"
+        ? "  inkos book create --title 'My Novel' --genre progression --platform royal-road --lang en"
+        : lang === "ko"
+          ? "  inkos book create --title '내 소설' --genre other --platform naver-series --lang ko"
+          : "  inkos book create --title '我的小说' --genre xuanhuan --platform tomato --lang zh";
       if (global) {
         log("Global LLM config detected. Ready to go!");
         log("");
